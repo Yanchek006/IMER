@@ -755,15 +755,22 @@ async def setup_profile(bot: Bot):
         log.warning("Профиль бота не обновился: %s", e)
 
 
+# Диспетчер создаём один раз: при перезапуске после сбоя сети роутер нельзя подключать повторно
+# (иначе бот зацикливался на ошибке «Router is already attached» и переставал отвечать).
+dp = Dispatcher(storage=MemoryStorage())
+dp.include_router(router)
+
+
 async def main():
     bot = Bot(token=TOKEN, default=DefaultBotProperties(parse_mode="HTML"))
-    dp = Dispatcher(storage=MemoryStorage())
-    dp.include_router(router)
-    me = await bot.get_me()
-    await setup_profile(bot)
-    log.info("Бот @%s запущен. Админы: %s. Картинки: %s", me.username, ADMIN_IDS, IMG_DIR)
-    await bot.delete_webhook(drop_pending_updates=True)
-    await dp.start_polling(bot)
+    try:
+        me = await bot.get_me()
+        await setup_profile(bot)
+        log.info("Бот @%s запущен. Админы: %s. Картинки: %s", me.username, ADMIN_IDS, IMG_DIR)
+        await bot.delete_webhook(drop_pending_updates=False)
+        await dp.start_polling(bot)
+    finally:
+        await bot.session.close()
 
 
 def single_instance():
@@ -790,6 +797,6 @@ if __name__ == "__main__":
         except SystemExit:
             raise
         except Exception as e:
-            log.error("Ошибка: %s. Перезапуск через 5 секунд…", e)
+            log.error("Ошибка: %s. Перезапуск через 15 секунд…", e)
             import time
-            time.sleep(5)
+            time.sleep(15)
