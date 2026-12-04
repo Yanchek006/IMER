@@ -1142,3 +1142,5 @@ h1,h2,h3,.h-xxl,.h-xl,.h-l,.h-m,.mmenu a{overflow-wrap:normal!important;word-bre
 /* 2026-12-04: cover that must not be cropped */
 .pj-img.pj-fit{background:#FFFAF0}
 .pj-img.pj-fit img{object-fit:contain}
+.sl.sl-wide{--slh:min(clamp(260px,40vw,560px),calc((100vw - 48px) * .5))}
+@media (max-width:640px){.sl.sl-wide{--slh:calc((100vw - 24px) * .5)}}
