@@ -454,8 +454,16 @@ const sendLead = (lead) => {
       tr.scrollTo({ left: t.offsetLeft - (tr.clientWidth - t.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
       sl.classList.add('used');
     };
+    /* первый и последний кадр тоже встают по центру — без перекоса на старте */
+    const center = () => {
+      const w = tr.clientWidth;
+      tr.style.paddingLeft = Math.max(12, (w - ss[0].offsetWidth) / 2) + 'px';
+      tr.style.paddingRight = Math.max(12, (w - ss[ss.length - 1].offsetWidth) / 2) + 'px';
+      tr.style.scrollPaddingLeft = tr.style.scrollPaddingRight = '0px';
+      req();
+    };
     tr.addEventListener('scroll', () => { req(); if (tr.scrollLeft > 20) sl.classList.add('used'); }, { passive: true });
-    addEventListener('resize', req);
+    addEventListener('resize', center);
     prev.addEventListener('click', () => go(cur - 1));
     next.addEventListener('click', () => go(cur + 1));
     tr.addEventListener('keydown', (e) => {
@@ -480,8 +488,8 @@ const sendLead = (lead) => {
       if (moved) { tr.classList.remove('drag'); update(); go(cur); }
     });
     tr.addEventListener('click', (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
-    ss.forEach((s) => s.querySelector('img')?.addEventListener('load', req));
-    update();
+    ss.forEach((s) => s.querySelector('img')?.addEventListener('load', center));
+    center(); update();
   });
 })();
 
