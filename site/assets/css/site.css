@@ -1138,3 +1138,7 @@ h1,h2,h3,.h-xxl,.h-xl,.h-l,.h-m,.mmenu a{overflow-wrap:normal!important;word-bre
 .tariff .price{flex-direction:column;align-items:flex-start;gap:6px}
 .tariff .price .mono{width:auto}
 .tariff .price s.price-old{order:3;font:500 15px var(--f-mono);color:currentColor;opacity:.38;text-decoration:line-through;text-decoration-thickness:1px}
+
+/* 2026-12-04: cover that must not be cropped */
+.pj-img.pj-fit{background:#FFFAF0}
+.pj-img.pj-fit img{object-fit:contain}
