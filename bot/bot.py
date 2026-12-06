@@ -788,15 +788,23 @@ def single_instance():
 
 if __name__ == "__main__":
     _lock = single_instance()
-    while True:
+    try:
+        asyncio.run(main())
+        # Polling stopped normally (SIGTERM/SIGINT from the host, e.g. Bothost restart) — just exit,
+        # the host starts a fresh process itself.
+        log.info("Бот остановлен.")
+    except KeyboardInterrupt:
+        log.info("Бот остановлен.")
+    except SystemExit:
+        raise
+    except Exception as e:
+        # Restart as a brand-new process: aiogram objects are bound to the old event loop,
+        # so restarting inside the same process fails ("bound to a different event loop").
+        log.error("Ошибка: %s. Перезапуск через 15 секунд…", e)
+        import time
+        time.sleep(15)
         try:
-            asyncio.run(main())
-        except KeyboardInterrupt:
-            log.info("Бот остановлен.")
-            break
-        except SystemExit:
-            raise
-        except Exception as e:
-            log.error("Ошибка: %s. Перезапуск через 15 секунд…", e)
-            import time
-            time.sleep(15)
+            _lock.close()
+        except Exception:
+            pass
+        os.execv(sys.executable, [sys.executable] + sys.argv)
