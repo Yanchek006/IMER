@@ -65,7 +65,7 @@ git push -f origin %SPLIT%:refs/heads/gh-pages
 if errorlevel 1 goto fail
 
 echo.
-echo Готово. Сайт обновится через 1-2 минуты: https://yanchek006.github.io/IMER/
+echo Готово. Сайт обновится через 1-2 минуты: https://imerstudio.ru/
 pause
 exit /b
 
