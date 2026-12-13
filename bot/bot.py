@@ -103,13 +103,18 @@ class Store:
 
 store = Store(BASE / "data" / "store.json")
 router = Router()
-NOT_MENU = ~F.text.in_(set(T.BTN.values()))
+ALL_BTN = set(T.BTN.values()) | set(T.BTN_OLD.values())
+NOT_MENU = ~F.text.in_(ALL_BTN)
+
+
+def btn(key):
+    """Кнопка меню: новая подпись или старая (у тех, у кого клавиатура ещё прежняя)."""
+    return F.text.in_({T.BTN[key], T.BTN_OLD.get(key, T.BTN[key])})
 
 
 # ---------- клавиатуры ----------
 def main_kb() -> ReplyKeyboardMarkup:
-    b = T.BTN
-    rows = [[b["pick"], b["prices"]], [b["cases"], b["doubts"]], [b["lead"], b["learn"]], [b["useful"], b["ask"]]]
+    rows = [[T.BTN[k] for k in r] for r in T.MAIN_MENU]
     return ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text=t) for t in r] for r in rows],
                                resize_keyboard=True, input_field_placeholder="Выберите или напишите вопрос")
 
@@ -200,6 +205,8 @@ async def start(m: Message, command: CommandObject, state: FSMContext):
         await learn(m, state)
     elif arg == "prices":
         await prices(m, state)
+    elif arg in ("checklist", "chek"):
+        await send_checklist(m)
 
 
 @router.message(Command("myid"))
@@ -231,7 +238,7 @@ class Pick(StatesGroup):
     q = State()
 
 
-@router.message(F.text == T.BTN["pick"])
+@router.message(btn("pick"))
 async def pick(m: Message, state: FSMContext):
     await state.clear()
     await state.set_state(Pick.q)
@@ -269,12 +276,14 @@ async def pick_answer(c: CallbackQuery, state: FSMContext):
 
 
 # ---------- цены ----------
-@router.message(F.text == T.BTN["prices"])
+@router.message(btn("prices"))
 async def prices(m: Message, state: FSMContext):
     await state.clear()
     rows = [[(v[0], f"price:{k}")] for k, v in T.PRICES.items()]
     if KP_FILE.exists():
         rows.append([("📄 Всё в одном PDF (КП)", "kp")])
+    rows.insert(0, [("🧭 Не знаю, что нужно — подобрать за 3 вопроса", "pickstart")])
+    rows.append([("🎓 Обучение дизайну и разработке", "learnmenu")])
     await m.answer("🗂 <b>Услуги</b>\n\nСостав пакетов по направлениям. Стоимость рассчитываем индивидуально.\n\nВыберите направление:", reply_markup=ikb(rows))
 
 
@@ -305,7 +314,7 @@ async def kp(c: CallbackQuery):
 
 
 # ---------- кейсы ----------
-@router.message(F.text == T.BTN["cases"])
+@router.message(btn("cases"))
 async def cases(m: Message, state: FSMContext):
     await state.clear()
     rows = [[(c[1], f"case:{c[0]}")] for c in T.CASES]
@@ -333,10 +342,12 @@ async def case_one(c: CallbackQuery):
 
 
 # ---------- сомнения ----------
-@router.message(F.text == T.BTN["doubts"])
+@router.message(btn("doubts"))
 async def doubts(m: Message, state: FSMContext):
     await state.clear()
-    rows = [[(d[1], f"doubt:{d[0]}")] for d in T.DOUBTS]
+    items = [(label, f"doubt:{k}") for k, label in T.DOUBTS_SHOW]
+    rows = [items[i:i + 2] for i in range(0, len(items), 2)]
+    rows.append([("💬 Написать человеку", "ask")])
     await m.answer(T.DOUBTS_INTRO, reply_markup=ikb(rows))
 
 
@@ -390,7 +401,7 @@ def dirs_kb(sel):
     return ikb(rows)
 
 
-@router.message(F.text == T.BTN["lead"])
+@router.message(btn("lead"))
 async def lead_start(m: Message, state: FSMContext, preset=None):
     await state.clear()
     await state.set_state(Lead.dirs)
@@ -512,7 +523,7 @@ class Ask(StatesGroup):
     text = State()
 
 
-@router.message(F.text == T.BTN["ask"])
+@router.message(btn("ask"))
 async def ask(m: Message, state: FSMContext):
     await state.clear()
     await state.set_state(Ask.text)
@@ -564,7 +575,7 @@ class Learn(StatesGroup):
     q = State()
 
 
-@router.message(F.text == T.BTN["learn"])
+@router.message(btn("learn"))
 async def learn(m: Message, state: FSMContext):
     await state.clear()
     rows = [[("🧭 Подобрать программу за 3 вопроса", "learn:test")],
@@ -700,11 +711,43 @@ async def quest_answer(c: CallbackQuery):
                                              [("📝 Записаться на консультацию", "lead:start:learn")]]))
 
 
+# ---------- «есть вопрос», быстрые переходы, чек-лист ----------
+@router.message(btn("help"))
+async def help_menu(m: Message, state: FSMContext):
+    await state.clear()
+    await m.answer(T.HELP_INTRO, reply_markup=ikb([[("🤔 Частые сомнения", "doubts")],
+                                                   [("💬 Написать человеку", "ask")]]))
+
+
+@router.callback_query(F.data == "pickstart")
+async def pick_cb(c: CallbackQuery, state: FSMContext):
+    await c.answer()
+    await pick(c.message, state)
+
+
+@router.callback_query(F.data == "learnmenu")
+async def learn_cb(c: CallbackQuery, state: FSMContext):
+    await c.answer()
+    await learn(c.message, state)
+
+
+async def send_checklist(m: Message):
+    await m.answer(T.CHECKLIST, reply_markup=ikb([[("📝 Оставить заявку", "lead:start")],
+                                                  [("🖼 Посмотреть кейсы", "cases")]]))
+
+
+@router.callback_query(F.data == "checklist")
+async def checklist_cb(c: CallbackQuery):
+    await c.answer()
+    await send_checklist(c.message)
+
+
 # ---------- полезное ----------
-@router.message(F.text == T.BTN["useful"])
+@router.message(btn("useful"))
 async def useful(m: Message, state: FSMContext):
     await state.clear()
-    rows = [[(t, f"use:{k}")] for k, t, _ in T.USEFUL]
+    rows = [[("✅ Чек-лист: теряет ли бизнес клиентов без сайта", "checklist")]]
+    rows += [[(t, f"use:{k}")] for k, t, _ in T.USEFUL]
     rows.append([("🎯 Квест для дизайнеров + гайд", "quest:0")])
     await m.answer("🎁 <b>Полезное</b>\n\nВыберите тему:", reply_markup=ikb(rows))
 
@@ -729,6 +772,9 @@ async def fallback(m: Message, state: FSMContext):
     store.seen(m.from_user)
     text = m.text or m.caption or ""
     low = text.lower()
+    if any(w in low for w in T.CHECKLIST_WORDS):
+        await send_checklist(m)
+        return
     if any(w in low for w in ("сколько стоит", "цена", "цены", "прайс", "стоимост")) and "дорог" not in low:
         await prices(m, state)
         return
