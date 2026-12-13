@@ -1,6 +1,6 @@
 # IMER — сайт студии и Telegram-бот
 
-Сайт: https://yanchek006.github.io/IMER/
+Сайт: https://imerstudio.ru/
 Бот: [@imerbot_bot](https://t.me/imerbot_bot)
 
 ## Что здесь
