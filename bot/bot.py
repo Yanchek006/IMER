@@ -335,6 +335,8 @@ async def case_one(c: CallbackQuery):
     item = next(x for x in T.CASES if x[0] == k)
     await c.answer()
     url = item[4] if len(item) > 4 else ""
+    if url and not url.startswith("http"):
+        url = site(url)  # страница кейса на нашем сайте
     rows = [[("👀 Смотреть полный кейс", url)]] if url else []
     rows += [[("📝 Хочу так же", "lead:start")], [("🖼 Другие кейсы", "cases")]]
     title = item[1].split(" ", 1)[1] if not item[1][0].isalnum() else item[1]
