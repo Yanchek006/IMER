@@ -1208,3 +1208,5 @@ section.sec:not(.bleed-ink):not(.bleed-red):not(.cta):not(.calc-sec):not([style*
   .cgrid2{row-gap:56px}
   .cases{row-gap:56px}
 }
+
+.now .c .now-ill{display:block;width:100%;height:auto;border-radius:12px;margin-bottom:6px}
