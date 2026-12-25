@@ -536,7 +536,6 @@ const sendLead = (lead) => {
       anim = null;
     };
     s.addEventListener('click', (e) => {
-      if (reduce) return;
       e.preventDefault();
       const from = d.offsetHeight;
       if (anim) anim.cancel();
@@ -552,7 +551,7 @@ const sendLead = (lead) => {
         d.open = false; to = d.offsetHeight; d.open = true;
         d.classList.add('is-closing');
       }
-      const dur = Math.min(520, Math.max(280, Math.abs(to - from) * 1.4));
+      const dur = reduce ? 200 : Math.min(620, Math.max(360, Math.abs(to - from) * 1.6));
       anim = d.animate({ height: [from + 'px', to + 'px'] }, { duration: dur, easing: EASE });
       anim.onfinish = () => finish(opening);
       anim.oncancel = () => { anim = null; };
